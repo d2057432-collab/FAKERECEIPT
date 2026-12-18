@@ -1,0 +1,177 @@
+{
+  "generated_at": "2026-12-19T00:22:44.799381",
+  "samples": [
+    {
+      "filename": "01_genuine_upi_receipt.jpg",
+      "title": "Genuine UPI Receipt",
+      "category": "genuine",
+      "expected_band": "Low",
+      "description": "Clean single-save receipt with aligned text, valid 12-digit UTR, valid UPI handle, and recent timestamp.",
+      "demo_sidecar_fields": {
+        "amount": "500.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b9500.00",
+            "value": 500.0
+          }
+        ],
+        "payee": "Campus Book Depot",
+        "date_time": "18 Dec 2026, 09:10 PM",
+        "upi_handle": "campusbooks@oksbi",
+        "utr": "635291048275",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "02_genuine_whatsapp_stripped.jpg",
+      "title": "Genuine (WhatsApp Recompressed)",
+      "category": "genuine",
+      "expected_band": "Low",
+      "description": "Uniformly compressed with zero EXIF metadata. Tests that missing EXIF is treated as NEUTRAL (no false positive).",
+      "demo_sidecar_fields": {
+        "amount": "1,250.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b91,250.00",
+            "value": 1250.0
+          }
+        ],
+        "payee": "Metro Fresh Groceries",
+        "date_time": "17 Dec 2026, 07:22 PM",
+        "upi_handle": "metrofresh@okhdfcbank",
+        "utr": "635184920311",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "03_tampered_edited_amount.jpg",
+      "title": "Tampered: Edited Amount Patch",
+      "category": "tampered",
+      "expected_band": "High",
+      "description": "Amount altered from \u20b9500 to \u20b95,000 by pasting sharp high-quality patches onto a low-quality screenshot.",
+      "demo_sidecar_fields": {
+        "amount": "5,000.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b95,000.00",
+            "value": 5000.0
+          }
+        ],
+        "payee": "Arjun Electronics",
+        "date_time": "18 Dec 2026, 05:42 PM",
+        "upi_handle": "arjunelectronics@okaxis",
+        "utr": "635291048299",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "04_tampered_shifted_text.jpg",
+      "title": "Tampered: Shifted Text & Mismatch",
+      "category": "tampered",
+      "expected_band": "High",
+      "description": "Oversized shifted digit '5' with mismatched ink darkness, plus header \u20b95,000 vs summary \u20b9500 conflict.",
+      "demo_sidecar_fields": {
+        "amount": "5,000.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b95,000.00",
+            "value": 5000.0
+          },
+          {
+            "raw": "\u20b9500.00",
+            "value": 500.0
+          }
+        ],
+        "payee": "City Cafe & Bakery",
+        "date_time": "18 Dec 2026, 09:10 PM",
+        "upi_handle": "citycafe@ybl",
+        "utr": "635291048302",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "05_tampered_metadata_rules.png",
+      "title": "Tampered: Editor Metadata & Bad Rules",
+      "category": "tampered",
+      "expected_band": "High",
+      "description": "Contains Photoshop PNG metadata chunk, impossible date/time (2028-02-30 25:61), sequential UTR, and bad UPI handle.",
+      "demo_sidecar_fields": {
+        "amount": "9,999.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b99,999.00",
+            "value": 9999.0
+          }
+        ],
+        "payee": "Unknown Express Store",
+        "date_time": "2028-02-30 25:61",
+        "upi_handle": "fake_store@@invalid",
+        "utr": "123456789012",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "06_tampered_double_jpeg_splice.jpg",
+      "title": "Tampered: Double-JPEG Splice",
+      "category": "tampered",
+      "expected_band": "High",
+      "description": "Double-compressed receipt with freshly pasted sharp payee and UTR blocks causing ELA & noise discontinuities.",
+      "demo_sidecar_fields": {
+        "amount": "2,400.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b92,400.00",
+            "value": 2400.0
+          }
+        ],
+        "payee": "Prime Gadgets Hub",
+        "date_time": "17 Dec 2026, 07:22 PM",
+        "upi_handle": "rohan.verma@okicici",
+        "utr": "998877665544",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "07_tampered_copy_move_clone.jpg",
+      "title": "Tampered: Copy-Move Clone",
+      "category": "tampered",
+      "expected_band": "High",
+      "description": "Clones regions from the same receipt to overwrite details. Detected by ORB Copy-Move keypoint vector clustering.",
+      "demo_sidecar_fields": {
+        "amount": "1,500.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b91,500.00",
+            "value": 1500.0
+          }
+        ],
+        "payee": "Apex Stationery",
+        "date_time": "18 Dec 2026, 09:10 PM",
+        "upi_handle": "apexstationery@okaxis",
+        "utr": "635291047712",
+        "status": "Payment Successful"
+      }
+    },
+    {
+      "filename": "08_genuine_darkmode_upi.jpg",
+      "title": "Genuine (Dark Mode)",
+      "category": "genuine",
+      "expected_band": "Low",
+      "description": "Clean dark-mode receipt. Tests that dark UI backgrounds do not cause false positives.",
+      "demo_sidecar_fields": {
+        "amount": "750.00",
+        "all_amounts": [
+          {
+            "raw": "\u20b9750.00",
+            "value": 750.0
+          }
+        ],
+        "payee": "Campus Canteen",
+        "date_time": "18 Dec 2026, 05:42 PM",
+        "upi_handle": "campuscanteen@okicici",
+        "utr": "635291093847",
+        "status": "Payment Successful"
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "version": "1.0-logreg-numpy",
+  "algorithm": "L2-Regularized Logistic Regression (Pure NumPy)",
+  "trained_at": "2026-12-18T18:56:14.892390+00:00",
+  "training_time_sec": 62.88,
+  "samples": 80,
+  "genuine_count": 40,
+  "tampered_count": 40,
+  "k_folds": 5,
+  "cv_metrics": {
+    "accuracy": 100.0,
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1": 100.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": {
+      "tp": 40,
+      "tn": 40,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "feature_importances": [
+    {
+      "feature": "rule_amount_conflict",
+      "label": "Amount Conflict Rule",
+      "weight": 1.7819,
+      "importance_pct": 17.5
+    },
+    {
+      "feature": "copy_move_score",
+      "label": "Copy-Move Clone Score",
+      "weight": 1.666,
+      "importance_pct": 16.4
+    },
+    {
+      "feature": "jpeg_ghost_score",
+      "label": "JPEG Ghost Score",
+      "weight": -0.9889,
+      "importance_pct": 9.7
+    },
+    {
+      "feature": "ela_interior_p98",
+      "label": "Interior ELA (98th %ile)",
+      "weight": 0.9475,
+      "importance_pct": 9.3
+    },
+    {
+      "feature": "ela_anomaly_score",
+      "label": "ELA Anomaly Score",
+      "weight": 0.8763,
+      "importance_pct": 8.6
+    },
+    {
+      "feature": "noise_anomaly_score",
+      "label": "Noise Variance Score",
+      "weight": 0.803,
+      "importance_pct": 7.9
+    },
+    {
+      "feature": "ela_high_median_blocks",
+      "label": "High-Error Block Cluster",
+      "weight": 0.6644,
+      "importance_pct": 6.5
+    },
+    {
+      "feature": "editor_marker_flag",
+      "label": "Editor Software Metadata",
+      "weight": 0.4922,
+      "importance_pct": 4.8
+    },
+    {
+      "feature": "rule_bad_timestamp",
+      "label": "Impossible Timestamp Rule",
+      "weight": 0.4922,
+      "importance_pct": 4.8
+    },
+    {
+      "feature": "rule_bad_utr_or_vpa",
+      "label": "Invalid UTR / UPI Handle",
+      "weight": 0.4922,
+      "importance_pct": 4.8
+    },
+    {
+      "feature": "noise_interior_p98",
+      "label": "Interior Noise Residual",
+      "weight": 0.4547,
+      "importance_pct": 4.5
+    },
+    {
+      "feature": "geometry_anomaly_score",
+      "label": "Font / Baseline Anomaly",
+      "weight": 0.2692,
+      "importance_pct": 2.6
+    },
+    {
+      "feature": "edge_anomaly_score",
+      "label": "Edge Sharpness Variance",
+      "weight": 0.2324,
+      "importance_pct": 2.3
+    },
+    {
+      "feature": "dct_periodicity_score",
+      "label": "8\u00d78 DCT Double-JPEG Score",
+      "weight": 0.0,
+      "importance_pct": 0.0
+    },
+    {
+      "feature": "aspect_unusual_flag",
+      "label": "Unusual Aspect / Size",
+      "weight": 0.0,
+      "importance_pct": 0.0
+    }
+  ],
+  "note": "Evaluated via stratified 5-fold cross-validation on a synthetic offline corpus covering genuine receipts (single-save & WhatsApp recompression) and 5 tamper modes (spliced patches, shifted digits, editor metadata/bad rules, copy-move clones, double-JPEG)."
+}

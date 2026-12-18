@@ -1,0 +1,13 @@
+.env
+.env.*
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+uploads/*
+!uploads/.gitkeep
+data/*.db
+Thumbs.db
+.DS_Store

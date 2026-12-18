@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: fakereceipt-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false # Set securely in Render Dashboard -> Environment
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: HOST
+        value: 0.0.0.0

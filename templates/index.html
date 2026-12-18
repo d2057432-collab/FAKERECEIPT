@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FakeReceipt AI — UPI Payment Screenshot Fraud Detector</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="ambient ambient-1" aria-hidden="true"></div>
+  <div class="ambient ambient-2" aria-hidden="true"></div>
+
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">FakeReceipt <span class="ver-badge">AI v2</span></h1>
+          <p class="brand-sub">UPI Forensics • Local ML • Replay Guard</p>
+        </div>
+      </div>
+
+      <div class="status-pills" id="statusPills">
+        <span class="pill pill-muted" id="mlPill">AI Model: …</span>
+        <span class="pill pill-muted" id="ocrPill">OCR: …</span>
+        <span class="pill pill-muted" id="geminiPill">Gemini: Off</span>
+      </div>
+    </div>
+
+    <nav class="container nav-tabs" aria-label="Workspace views">
+      <button type="button" class="nav-tab active" data-tab="scanner">Scanner</button>
+      <button type="button" class="nav-tab" data-tab="batch">Batch Scan</button>
+      <button type="button" class="nav-tab" data-tab="history">History &amp; Replays</button>
+      <button type="button" class="nav-tab" data-tab="model">AI Model Lab</button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- Persistent Decision-Support Disclaimer -->
+    <div class="disclaimer-banner" role="note">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>
+        <strong>Decision-support only — NOT legal proof.</strong>
+        Always confirm credited funds directly in your official bank statement or UPI app.
+        Missing EXIF metadata is treated as <em>neutral</em> and excluded from AI fraud features.
+      </span>
+    </div>
+
+    <!-- ════════════════════ TAB 1: SCANNER ════════════════════ -->
+    <div id="tab-scanner" class="tab-panel active">
+      <section class="glass card upload-card no-print" aria-label="Receipt upload">
+        <form id="analyzeForm">
+          <div class="upload-grid">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload UPI receipt screenshot">
+              <input type="file" id="fileInput" name="file" accept=".jpg,.jpeg,.png,.webp,image/*" hidden />
+              <div class="dropzone-content" id="dropzoneIdle">
+                <div class="upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <p class="drop-title">Drop UPI screenshot here or <span>browse</span></p>
+                <p class="drop-hint">JPG, PNG, WEBP • Max 10 MB • Runs offline on CPU</p>
+              </div>
+              <div class="dropzone-selected hidden" id="dropzoneSelected">
+                <img id="previewThumb" alt="Selected receipt preview" />
+                <div class="selected-meta">
+                  <p id="selectedName" class="selected-name">receipt.jpg</p>
+                  <p id="selectedDetail" class="drop-hint">Ready to inspect</p>
+                  <button type="button" class="link-btn" id="clearFileBtn">Change image</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="options-panel">
+              <label class="field-label" for="expectedAmount">
+                Expected Amount (₹) <span class="opt-tag">Optional</span>
+              </label>
+              <input type="number" id="expectedAmount" name="expected_amount" class="input" step="0.01" min="0" placeholder="e.g. 500" />
+              <p class="field-hint">Flags mismatch immediately even on authentic-looking edits.</p>
+
+              <details class="manual-drawer" id="manualDrawer">
+                <summary>Manual Field Override / Offline Fallback</summary>
+                <div class="manual-grid">
+                  <input class="input input-sm" type="text" name="manual_amount" placeholder="Amount (500.00)" />
+                  <input class="input input-sm" type="text" name="manual_utr" placeholder="12-digit UTR" />
+                  <input class="input input-sm" type="text" name="manual_upi_handle" placeholder="UPI ID (name@bank)" />
+                  <input class="input input-sm" type="text" name="manual_date_time" placeholder="Date/Time" />
+                  <input class="input input-sm" type="text" name="manual_payee" placeholder="Payee name" />
+                  <input class="input input-sm" type="text" name="manual_status" placeholder="Status (Successful)" />
+                </div>
+              </details>
+
+              <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                <span class="btn-label">Analyze with Forensics + AI</span>
+                <span class="spinner hidden" id="btnSpinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Micro progress indicator -->
+        <div class="progress-bar-wrap hidden" id="progressWrap">
+          <div class="progress-step" id="progressText">Running ELA, Noise, JPEG Ghost, Copy-Move &amp; Local AI…</div>
+          <div class="progress-indeterminate"></div>
+        </div>
+
+        <div class="error-box hidden" id="errorBox" role="alert"></div>
+
+        <!-- 8 Offline Demo Samples -->
+        <div class="samples-section">
+          <div class="samples-header">
+            <span class="samples-title">Quick Demo Samples (8 Offline Test Cases)</span>
+            <span class="samples-sub">Click any receipt to run full AI + forensics pipeline</span>
+          </div>
+          <div class="sample-pills" id="samplePills">
+            <span class="drop-hint">Loading local samples…</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Dashboard -->
+      <section id="resultsSection" class="results-section hidden" aria-live="polite">
+        <!-- Print-only Header -->
+        <div class="print-only print-header">
+          <h1>FakeReceipt AI — Payment Screenshot Audit Report</h1>
+          <p id="printMetaLine">—</p>
+        </div>
+
+        <!-- Replay Alert Banner (only shown on real duplicate uploads) -->
+        <div id="replayBanner" class="replay-banner hidden" role="alert">
+          <strong>⚠️ REPLAY / DUPLICATE RECEIPT DETECTED:</strong>
+          <span id="replayBannerText">—</span>
+        </div>
+
+        <!-- Top Row: Hybrid Gauge + Sub-scores & AI Breakdown -->
+        <div class="results-top-grid">
+          <div class="glass card gauge-card">
+            <div class="card-head-row">
+              <h2>Hybrid Fraud Risk Score</h2>
+              <span class="mono-badge" id="metaBadge">—</span>
+            </div>
+
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 220 140" role="img" aria-label="Risk score gauge">
+                <path class="gauge-track" d="M 24 120 A 86 86 0 0 1 196 120" fill="none" stroke-width="18" stroke-linecap="round" />
+                <path id="gaugeArc" class="gauge-arc" d="M 24 120 A 86 86 0 0 1 196 120" fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="270.18" />
+              </svg>
+              <div class="gauge-center">
+                <div class="gauge-score" id="gaugeScore">0</div>
+                <div class="gauge-band" id="gaugeBand">Low Risk</div>
+              </div>
+            </div>
+
+            <div class="gauge-scale">
+              <span>0 Low</span><span>35 Medium</span><span>65 High</span><span>100</span>
+            </div>
+
+            <p class="fusion-pill" id="fusionFormula">—</p>
+            <p class="summary-text" id="summaryText">—</p>
+
+            <div class="export-row no-print">
+              <a id="exportJsonBtn" class="btn btn-secondary" href="#" download>JSON</a>
+              <a id="exportCsvBtn" class="btn btn-secondary" href="#" download>CSV</a>
+              <button type="button" id="printReportBtn" class="btn btn-secondary">Print / PDF</button>
+            </div>
+          </div>
+
+          <div class="glass card subscores-card">
+            <div class="card-head-row">
+              <h2>Signal Breakdown</h2>
+              <span class="mono-badge" id="hashBadge">SHA-256: —</span>
+            </div>
+
+            <div class="subscore-list">
+              <div class="subscore-item">
+                <div class="subscore-label"><span>Image Forensics (ELA + Noise + Ghost + Clone)</span><strong id="subForensicsVal">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="subForensicsBar"></div></div>
+              </div>
+              <div class="subscore-item">
+                <div class="subscore-label"><span>Local AI ML Probability</span><strong id="subMlVal">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="subMlBar"></div></div>
+              </div>
+              <div class="subscore-item">
+                <div class="subscore-label"><span>Metadata &amp; File Header</span><strong id="subMetaVal">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="subMetaBar"></div></div>
+              </div>
+              <div class="subscore-item">
+                <div class="subscore-label"><span>Text Geometry (Baseline / Font Size)</span><strong id="subGeoVal">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="subGeoBar"></div></div>
+              </div>
+              <div class="subscore-item">
+                <div class="subscore-label"><span>OCR Schema &amp; Rules</span><strong id="subOcrVal">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="subOcrBar"></div></div>
+              </div>
+            </div>
+
+            <div class="key-metrics" id="keyMetrics"></div>
+          </div>
+        </div>
+
+        <!-- Explainable AI Contributions + Visual Forensics -->
+        <div class="glass card viewer-card">
+          <div class="viewer-toolbar">
+            <div>
+              <h2>Visual Forensics Comparison (5 Layers)</h2>
+              <p class="card-sub" id="mapExplanation">Click any image to zoom full-screen.</p>
+            </div>
+
+            <div class="toolbar-controls no-print">
+              <div class="segmented" role="tablist" aria-label="Heatmap layer">
+                <button type="button" class="seg-btn active" data-map="ela">ELA</button>
+                <button type="button" class="seg-btn" data-map="noise">Noise</button>
+                <button type="button" class="seg-btn" data-map="ghost">JPEG Ghost</button>
+                <button type="button" class="seg-btn" data-map="copymove">Copy-Move</button>
+                <button type="button" class="seg-btn" data-map="overlay">Tamper Boxes</button>
+              </div>
+              <div class="segmented" role="tablist" aria-label="Comparison view mode">
+                <button type="button" class="seg-btn active" data-view="side">Side-by-Side</button>
+                <button type="button" class="seg-btn" data-view="split">Slider</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sideBySideView" class="side-grid">
+            <figure class="img-frame">
+              <figcaption>Original Receipt</figcaption>
+              <img id="imgOriginal" class="zoomable" alt="Original uploaded receipt" />
+            </figure>
+            <figure class="img-frame">
+              <figcaption id="forensicCaption">ELA Heatmap (JPEG Q90 Residual)</figcaption>
+              <img id="imgForensic" class="zoomable" alt="Forensic heatmap output" />
+            </figure>
+          </div>
+
+          <div id="splitSliderView" class="split-stage hidden no-print">
+            <div class="split-container" id="splitContainer">
+              <img id="splitBase" alt="Original receipt layer" />
+              <div class="split-overlay" id="splitOverlay">
+                <img id="splitTop" alt="Forensic heatmap layer" />
+              </div>
+              <div class="split-handle" id="splitHandle" aria-hidden="true"><span>⇄</span></div>
+            </div>
+            <input type="range" id="splitRange" min="0" max="100" value="50" class="split-range" aria-label="Comparison slider" />
+            <div class="split-labels">
+              <span id="splitLeftLabel">ELA Map</span>
+              <span>Original</span>
+            </div>
+          </div>
+
+          <div id="regionsList" class="regions-strip hidden"></div>
+        </div>
+
+        <!-- Local Explainable AI + Extracted Fields + Gemini Q&A -->
+        <div class="results-mid-grid">
+          <div class="glass card">
+            <div class="card-head-row">
+              <h2>Explainable Local AI Contributions</h2>
+              <span class="pill pill-info" id="mlLabelPill">—</span>
+            </div>
+            <p class="card-sub" style="margin-bottom:12px;">Exact additive log-odds impact from the pure-NumPy ML model (red = raises fraud risk, green = supports genuine).</p>
+            <div class="xai-list" id="xaiList"></div>
+          </div>
+
+          <div class="glass card">
+            <div class="card-head-row">
+              <h2>Extracted Receipt Fields</h2>
+              <span class="pill pill-info" id="fieldSourcePill">—</span>
+            </div>
+            <dl class="fields-grid" id="fieldsGrid"></dl>
+            <p class="drop-hint ocr-note" id="ocrMessage"></p>
+          </div>
+        </div>
+
+        <!-- Optional Gemini Multimodal Explanation & Q&A -->
+        <div class="glass card gemini-card">
+          <div class="card-head-row">
+            <h2>Gemini Multimodal Assistant (Optional)</h2>
+            <span class="pill pill-muted" id="geminiStatusPill">Disabled</span>
+          </div>
+          <div class="gemini-body" id="geminiBody">
+            Optional Gemini multimodal explanation is disabled until <code>GEMINI_API_KEY</code> is set in <code>.env</code>.
+          </div>
+          <div class="ask-ai-bar no-print">
+            <div class="preset-chips">
+              <button type="button" class="chip-btn" data-q="Inspect the amount digits closely — do they look pasted or shifted?">Check amount digits</button>
+              <button type="button" class="chip-btn" data-q="Could these artifacts be normal WhatsApp compression instead of fraud?">WhatsApp vs fraud?</button>
+              <button type="button" class="chip-btn" data-q="Draft a polite 2-sentence message asking the customer to wait while I verify my bank app.">Draft hold message</button>
+            </div>
+            <form id="askAiForm" class="ask-ai-form">
+              <input type="text" id="askAiInput" class="input input-sm" placeholder="Ask Gemini a question about this receipt…" />
+              <button type="submit" class="btn btn-secondary" id="askAiBtn">Ask AI</button>
+            </form>
+            <div id="askAiAnswer" class="ask-answer hidden"></div>
+          </div>
+        </div>
+
+        <!-- Audit Checklist -->
+        <div class="glass card">
+          <div class="card-head-row wrap-row">
+            <div>
+              <h2>Explainable Audit Checklist</h2>
+              <p class="card-sub">Every heuristic, metadata, replay, geometry, and OCR rule with exact evidence.</p>
+            </div>
+            <div class="segmented no-print" id="auditFilter">
+              <button type="button" class="seg-btn active" data-filter="all">All</button>
+              <button type="button" class="seg-btn" data-filter="issues">Issues</button>
+              <button type="button" class="seg-btn" data-filter="neutral">Neutral</button>
+            </div>
+          </div>
+          <div class="checklist" id="auditChecklist"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ════════════════════ TAB 2: BATCH SCAN ════════════════════ -->
+    <div id="tab-batch" class="tab-panel hidden">
+      <section class="glass card">
+        <div class="card-head-row wrap-row">
+          <div>
+            <h2>Batch Receipt Triage (Up to 10 Receipts)</h2>
+            <p class="card-sub">Ranks multiple receipts from highest to lowest risk and detects cross-batch duplicates.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="batchSamplesBtn">Scan All 8 Demo Samples</button>
+        </div>
+
+        <form id="batchForm" class="batch-upload-row">
+          <input type="file" id="batchInput" name="files" accept=".jpg,.jpeg,.png,.webp,image/*" multiple class="input" />
+          <button type="submit" class="btn btn-primary" id="batchRunBtn">
+            <span>Run Batch Scan</span>
+          </button>
+        </form>
+
+        <div id="batchError" class="error-box hidden"></div>
+        <div id="batchResults" class="batch-results hidden"></div>
+      </section>
+    </div>
+
+    <!-- ════════════════════ TAB 3: HISTORY & REPLAYS ════════════════════ -->
+    <div id="tab-history" class="tab-panel hidden">
+      <section class="glass card">
+        <div class="card-head-row wrap-row">
+          <div>
+            <h2>Persistent Scan History &amp; Replay Guard (SQLite)</h2>
+            <p class="card-sub">Tracks SHA-256, perceptual dHash, and UTRs to detect reused screenshots.</p>
+          </div>
+          <div class="toolbar-controls">
+            <a href="/api/history/export.csv" class="btn btn-secondary" download>Export History CSV</a>
+            <button type="button" id="clearHistoryBtn" class="btn btn-secondary">Clear Log</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="historyKpis"></div>
+
+        <div class="history-filters">
+          <input type="search" id="historySearch" class="input input-sm" placeholder="Search filename, UTR, payee, UPI ID, amount…" />
+          <select id="historyBand" class="input input-sm" style="max-width:170px;">
+            <option value="">All risk bands</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Receipt</th>
+                <th>Score</th>
+                <th>AI %</th>
+                <th>Amount</th>
+                <th>UTR</th>
+                <th>Replay</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="8" class="drop-hint">No scans recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ════════════════════ TAB 4: AI MODEL LAB ════════════════════ -->
+    <div id="tab-model" class="tab-panel hidden">
+      <section class="glass card">
+        <div class="card-head-row wrap-row">
+          <div>
+            <h2>Local AI Model Lab (Pure NumPy Classifier)</h2>
+            <p class="card-sub" id="modelSubtitle">Trained offline on extracted forensic + rule features (EXIF-neutral).</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="retrainBtn">
+            <span class="btn-label">Retrain Model Live</span>
+            <span class="spinner hidden" id="retrainSpinner"></span>
+          </button>
+        </div>
+
+        <div class="kpi-grid" id="modelKpis"></div>
+
+        <div class="results-mid-grid" style="margin-top:16px;">
+          <div class="subcard">
+            <h3 class="subcard-title">5-Fold Cross-Validation Confusion Matrix</h3>
+            <div id="confusionMatrix" class="cm-grid"></div>
+            <p class="drop-hint" id="modelNote" style="margin-top:10px;"></p>
+          </div>
+
+          <div class="subcard">
+            <h3 class="subcard-title">Top Learned Feature Importances</h3>
+            <div id="featureImportances" class="subscore-list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Full-screen Image Zoom Lightbox -->
+  <div id="lightbox" class="lightbox hidden no-print" role="dialog" aria-modal="true" aria-label="Zoomed forensic view">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close zoom">✕</button>
+    <img id="lightboxImg" alt="Zoomed image" />
+  </div>
+
+  <footer class="footer container">
+    <p>
+      <strong>FakeReceipt AI v2</strong> — Built with Python, Flask, Pillow, OpenCV, NumPy &amp; SQLite.
+      Runs offline on integrated Intel graphics. Risk scores are decision-support signals, <strong>not legal proof</strong>.
+    </p>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

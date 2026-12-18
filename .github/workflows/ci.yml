@@ -1,0 +1,57 @@
+name: FakeReceipt CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Tesseract OCR
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run smoke tests (health, samples, EXIF neutrality, exports)
+        run: |
+          python - <<'EOF'
+          import history_db
+          from app import app
+
+          history_db.clear_history()
+          c = app.test_client()
+
+          assert c.get("/healthz").status_code == 200
+          assert c.get("/").status_code == 200
+          samples = c.get("/api/samples").get_json()["samples"]
+          assert len(samples) >= 6
+
+          for s in samples:
+              r = c.post("/api/analyze", data={"sample_name": s["filename"]})
+              assert r.status_code == 200, r.data
+              data = r.get_json()
+              assert 0 <= data["risk_score"] <= 100
+              if not data["ocr"]["ocr_status"]["tesseract_available"]:
+                  assert data["risk_band"] == s["expected_band"], f"{s['filename']}: {data['risk_score']} ({data['risk_band']})"
+              exif_check = [x for x in data["checklist"] if "EXIF" in x["label"]][0]
+              if not data["forensics"]["metadata"]["has_exif"] and not data["forensics"]["metadata"]["editor_hits"]:
+                  assert exif_check["status"] == "neutral" and exif_check["points"] == 0
+              assert c.get(data["export_urls"]["json"]).status_code == 200
+              assert c.get(data["export_urls"]["csv"]).status_code == 200
+
+          print(f"All {len(samples)} sample smoke tests passed!")
+          EOF
